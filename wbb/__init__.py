@@ -150,6 +150,15 @@ log.info("Initializing Telegraph client")
 telegraph = Telegraph(domain="graph.org")
 telegraph.create_account(short_name=BOT_USERNAME)
 
+# Inject WBB's app into arabic_config so Arabic plugins can use it via
+# 'from config_arabic import Client'. Must happen before Arabic plugins load.
+try:
+    import wbb.arabic_config as _arabic_config
+    _arabic_config.Client = app
+    log.info("Arabic plugins: Client injected successfully")
+except Exception as _e:
+    log.error(f"Arabic plugins: Client injection failed: {_e}")
+
 
 async def eor(msg: Message, **kwargs):
     func = (

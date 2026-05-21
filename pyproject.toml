@@ -33,6 +33,8 @@ dependencies = [
     "pytube~=15.0.0",
     "pytz~=2024.1",
     "kurigram==2.2.12",
+    "redis[asyncio]>=4.6",
+    "httpx>=0.27.0",
 ]
 
 [dependency-groups]

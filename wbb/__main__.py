@@ -53,6 +53,39 @@ loop = asyncio.get_event_loop()
 HELPABLE = {}
 
 
+async def _load_arabic_plugins():
+    """Import all Arabic plugins from the root Plugins/ directory.
+    Must be called after wbb/__init__.py has injected arabic_config.Client = app.
+    """
+    import os
+    plugins_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        "Plugins",
+    )
+    if not os.path.isdir(plugins_dir):
+        log.info("Arabic plugins directory not found, skipping.")
+        return
+    loaded, failed = 0, 0
+    for fname in sorted(os.listdir(plugins_dir)):
+        if not fname.endswith(".py") or fname.startswith("_"):
+            continue
+        module_name = f"Plugins.{fname[:-3]}"
+        try:
+            importlib.import_module(module_name)
+            loaded += 1
+        except Exception as e:
+            log.error(f"Arabic plugin load error [{module_name}]: {e}")
+            failed += 1
+    log.info(f"Arabic plugins: {loaded} loaded, {failed} failed.")
+    # Start background loops if auto_clean plugin was loaded
+    try:
+        from Plugins.auto_clean import _auto_clean_loop
+        asyncio.get_event_loop().create_task(_auto_clean_loop(app))
+        log.info("Arabic plugins: auto_clean loop started.")
+    except Exception:
+        pass
+
+
 async def start_bot():
     global HELPABLE
 
@@ -86,6 +119,10 @@ async def start_bot():
     print("+===============+===============+===============+===============+")
     log.info(f"BOT STARTED AS {BOT_NAME}!")
     log.info(f"USERBOT STARTED AS {USERBOT_NAME}!")
+
+    # ── Load Arabic plugins ─────────────────────────────────────────────
+    await _load_arabic_plugins()
+    # ───────────────────────────────────────────────────────────────────
 
     restart_data = await clean_restart_stage()
 
